@@ -56,6 +56,11 @@ flutter build appbundle --release
 
 可前往 [Releases](https://github.com/surfacevx-dotcom/ESJZone-Client/releases/latest) 頁面下載最新安裝包。
 
+### 社群
+
+- [Follow@ESJZone Client Dev](https://t.me/+jInYMIL8S8MxOWRl)
+- [Join@Esjzone Client Chat](https://t.me/+xwNv02sS3jw5NDc1)
+
 ### 免責聲明
 
 本專案為非官方第三方客戶端，僅供學習與交流使用，與 ESJ Zone 官方無任何關聯。所有小說內容版權均歸原網站與原作者所有。
@@ -112,6 +117,11 @@ flutter build appbundle --release
 ### Download
 
 Download the latest release from the [Releases](https://github.com/surfacevx-dotcom/ESJZone-Client/releases/latest) page.
+
+### Community
+
+- [Follow@ESJZone Client Dev](https://t.me/+jInYMIL8S8MxOWRl)
+- [Join@Esjzone Client Chat](https://t.me/+xwNv02sS3jw5NDc1)
 
 ### Disclaimer
 

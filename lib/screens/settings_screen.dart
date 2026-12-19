@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../services/app_settings.dart';
 import '../services/ts_filter_service.dart';
+import '../services/update_service.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -14,6 +16,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   int _aboutTapCount = 0;
   DateTime? _lastTapTime;
   int _todayDownloaded = 0;
+  bool _isCheckingUpdate = false;
 
   @override
   void initState() {
@@ -122,6 +125,107 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       );
     }
+  }
+
+  Future<void> _checkForUpdate() async {
+    if (_isCheckingUpdate) return;
+    setState(() => _isCheckingUpdate = true);
+
+    try {
+      final result = await UpdateService.checkForUpdate();
+      if (!mounted) return;
+
+      if (result.hasUpdate) {
+        _showUpdateDialog(result);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              AppSettings.tr('目前已是最新版本 (${result.currentVersion})'),
+            ),
+          ),
+        );
+      }
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppSettings.tr('檢查更新失敗，請稍後再試')),
+          backgroundColor: Colors.red.shade700,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isCheckingUpdate = false);
+      }
+    }
+  }
+
+  void _showUpdateDialog(UpdateCheckResult result) {
+    final theme = Theme.of(context);
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(AppSettings.tr('發現新版本')),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 320),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${AppSettings.tr("目前版本")}：${result.currentVersion}\n'
+                  '${AppSettings.tr("最新版本")}：${result.latestVersion}',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                if (result.releaseNotes.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    AppSettings.tr('更新內容：'),
+                    style: theme.textTheme.labelLarge,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    result.releaseNotes,
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(AppSettings.tr('稍後再說')),
+          ),
+          FilledButton.icon(
+            onPressed: () async {
+              Navigator.of(ctx).pop();
+              final uri = Uri.tryParse(result.releaseUrl);
+              if (uri != null) {
+                final launched = await launchUrl(
+                  uri,
+                  mode: LaunchMode.externalApplication,
+                );
+                if (!launched && mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(AppSettings.tr('無法開啟瀏覽器，請手動前往 GitHub')),
+                    ),
+                  );
+                }
+              }
+            },
+            icon: const Icon(Icons.open_in_new_rounded, size: 18),
+            label: Text(AppSettings.tr('前往 GitHub')),
+          ),
+        ],
+      ),
+    );
   }
 
   void _showLanguageDialog() {
@@ -488,7 +592,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           const Divider(),
 
-          // 4. 關於資訊（連續點擊 10 次彈出開發人員密碼輸入框 0721）
+          // 4. 更新與關於資訊（連續點擊 10 次彈出開發人員密碼輸入框 0721）
+          ListTile(
+            key: const ValueKey('settings_check_update_tile'),
+            leading: const Icon(Icons.system_update_rounded),
+            title: Text(AppSettings.tr('檢查更新')),
+            subtitle: Text(
+              _isCheckingUpdate
+                  ? AppSettings.tr('正在檢查最新版本...')
+                  : '${AppSettings.tr("目前版本")} ${UpdateService.currentVersion}',
+            ),
+            trailing: _isCheckingUpdate
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.chevron_right),
+            onTap: _isCheckingUpdate ? null : _checkForUpdate,
+          ),
           ListTile(
             leading: Image.asset(
               'assets/images/logo.png',
@@ -503,7 +625,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               valueListenable: AppSettings.countryCodeNotifier,
               builder: (context, _, _) {
                 return Text(
-                  '版本 1.0.0  ${AppSettings.countryEmoji}',
+                  '版本 ${UpdateService.currentVersion}  ${AppSettings.countryEmoji}',
                 );
               },
             ),

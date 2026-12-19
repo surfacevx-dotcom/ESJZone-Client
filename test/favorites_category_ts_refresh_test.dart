@@ -7,7 +7,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:esjdev/models/novel.dart';
 import 'package:esjdev/screens/category_screen.dart';
 import 'package:esjdev/screens/profile_screen.dart';
-import 'package:esjdev/screens/settings_screen.dart';
 import 'package:esjdev/services/app_settings.dart';
 import 'package:esjdev/services/esjzone_service.dart';
 import 'package:esjdev/services/ts_filter_service.dart';
@@ -408,40 +407,6 @@ void main() {
         hideTs: false,
       );
       expect(shown.length, equals(3));
-    });
-
-    testWidgets('SettingsScreen 提供「隱藏含有 TS 標籤的小說」開關並持久化狀態',
-        (WidgetTester tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: SettingsScreen(),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      final switchFinder =
-          find.byKey(const ValueKey('settings_hide_ts_switch'));
-      await tester.scrollUntilVisible(
-        switchFinder,
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.pumpAndSettle();
-
-      expect(switchFinder, findsOneWidget);
-      expect(AppSettings.hideTsNotifier.value, isFalse);
-
-      await tester.tap(switchFinder);
-      await tester.pump();
-      expect(AppSettings.hideTsNotifier.value, isTrue);
-
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getBool('app_hide_ts'), isTrue);
-
-      await tester.tap(switchFinder);
-      await tester.pump();
-      expect(AppSettings.hideTsNotifier.value, isFalse);
-      expect(prefs.getBool('app_hide_ts'), isFalse);
     });
   });
 }

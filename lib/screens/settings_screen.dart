@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../services/app_settings.dart';
-import '../services/ts_filter_service.dart';
 import '../services/update_service.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -491,49 +490,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 value: showAdult,
                 activeThumbColor: Colors.redAccent,
                 onChanged: (val) => AppSettings.setShowAdult(val),
-              );
-            },
-          ),
-          ListenableBuilder(
-            listenable: Listenable.merge([
-              AppSettings.hideTsNotifier,
-              TsFilterService.isSyncingNotifier,
-              TsFilterService.indexedCountNotifier,
-            ]),
-            builder: (context, _) {
-              final hideTs = AppSettings.hideTsNotifier.value;
-              final isSyncing = TsFilterService.isSyncingNotifier.value;
-              final count = TsFilterService.indexedCountNotifier.value;
-              final String subtitle;
-              if (!hideTs) {
-                subtitle = AppSettings.tr(
-                  '開啟後將隱藏所有含有 TS 標籤的小說，關閉後正常顯示。',
-                );
-              } else if (isSyncing) {
-                subtitle = AppSettings.tr(
-                  '開啟後將隱藏所有含有 TS 標籤的小說，正在同步 TS 標籤清單...',
-                );
-              } else if (count > 0) {
-                subtitle = AppSettings.tr(
-                  '開啟後將隱藏所有含有 TS 標籤的小說（已索引 $count 本），關閉後正常顯示。',
-                );
-              } else {
-                subtitle = AppSettings.tr(
-                  '開啟後將隱藏所有含有 TS 標籤的小說，關閉後正常顯示。',
-                );
-              }
-
-              return SwitchListTile(
-                key: const ValueKey('settings_hide_ts_switch'),
-                title: Text(AppSettings.tr('隱藏含有 TS 標籤的小說')),
-                subtitle: Text(subtitle),
-                value: hideTs,
-                onChanged: (val) async {
-                  await AppSettings.setHideTs(val);
-                  if (val) {
-                    TsFilterService.ensureSynced();
-                  }
-                },
               );
             },
           ),
